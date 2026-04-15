@@ -1,0 +1,47 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama-server
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+    # Раскомментируйте для GPU поддержки (NVIDIA)
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+    # Для Windows WSL2 GPU должен быть настроен автоматически
+
+  # MCP Server для Ollama
+  mcp-server:
+    build: .
+    container_name: ollama-mcp
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - DEFAULT_MODEL=llama3.2
+      - REQUEST_TIMEOUT=120
+    depends_on:
+      - ollama
+    stdin_open: true
+    tty: true
+
+  # Опционально: Open WebUI для удобного взаимодействия с Ollama
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: ollama-webui
+    ports:
+      - "3000:8080"
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+    depends_on:
+      - ollama
+    restart: unless-stopped
+
+volumes:
+  ollama_data:
+    driver: local
